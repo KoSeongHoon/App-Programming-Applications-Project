@@ -7,22 +7,30 @@ class PlannerState {
   final List<Character> characters;
   final bool isLoading;
   final Map<String, ContentTimeline> contentTimelines; // 캐릭터별 컨텐츠 타임라인
+  final Set<String> refreshingCharacterIds;
 
   const PlannerState({
     this.characters = const [],
     this.isLoading = false,
     this.contentTimelines = const {},
+    this.refreshingCharacterIds = const {},
   });
+
+  bool isRefreshing(String characterId) =>
+      refreshingCharacterIds.contains(characterId);
 
   PlannerState copyWith({
     List<Character>? characters,
     bool? isLoading,
     Map<String, ContentTimeline>? contentTimelines,
+    Set<String>? refreshingCharacterIds,
   }) {
     return PlannerState(
       characters: characters ?? this.characters,
       isLoading: isLoading ?? this.isLoading,
       contentTimelines: contentTimelines ?? this.contentTimelines,
+      refreshingCharacterIds:
+          refreshingCharacterIds ?? this.refreshingCharacterIds,
     );
   }
 }
@@ -80,17 +88,27 @@ class PlannerViewModel extends StateNotifier<PlannerState> {
 
   // 특정 캐릭터의 컨텐츠 타임라인 재검색
   Future<void> refreshContentTimeline(Character character) async {
+    final characterId = character.characterId;
+    if (state.refreshingCharacterIds.contains(characterId)) return;
+
+    state = state.copyWith(
+      refreshingCharacterIds: {...state.refreshingCharacterIds, characterId},
+    );
+
+    ContentTimeline timeline;
     try {
-      final timeline = await _repository.parseContentTimeline(character);
-      final timelines = Map<String, ContentTimeline>.from(state.contentTimelines);
-      timelines[character.characterId] = timeline;
-      state = state.copyWith(contentTimelines: timelines);
+      timeline = await _repository.parseContentTimeline(character);
     } catch (e) {
-      // 실패 시 빈 timeline 할당
-      final timelines = Map<String, ContentTimeline>.from(state.contentTimelines);
-      timelines[character.characterId] = ContentTimeline();
-      state = state.copyWith(contentTimelines: timelines);
+      timeline = ContentTimeline();
     }
+
+    final timelines = Map<String, ContentTimeline>.from(state.contentTimelines);
+    timelines[characterId] = timeline;
+    state = state.copyWith(
+      contentTimelines: timelines,
+      refreshingCharacterIds: {...state.refreshingCharacterIds}
+        ..remove(characterId),
+    );
   }
 }
 

@@ -1,10 +1,35 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../../domain/utils/content_utils.dart';
 
 class NeopleApiClient {
   static const String baseUrl = 'https://api.neople.co.kr';
+
+  /// Set on web so browser requests go through the local CORS proxy.
+  static String? webProxyOrigin;
+
+  static String characterImageUrl(String serverId, String characterId) {
+    final path = '/df/servers/$serverId/characters/$characterId?zoom=1';
+    final origin = webProxyOrigin;
+    if (origin != null && origin.isNotEmpty) {
+      return '$origin/img-proxy$path';
+    }
+    return 'https://img-api.neople.co.kr$path';
+  }
+
   final String apiKey;
   late final http.Client _httpClient;
+
+  Uri _uri(String path, Map<String, String> query) {
+    final origin = webProxyOrigin;
+    if (origin != null && origin.isNotEmpty) {
+      return Uri.parse(origin).replace(
+        path: path.startsWith('/') ? path : '/$path',
+        queryParameters: query,
+      );
+    }
+    return Uri.https('api.neople.co.kr', path, query);
+  }
 
   NeopleApiClient({required this.apiKey}) {
     _httpClient = http.Client();
@@ -30,16 +55,12 @@ class NeopleApiClient {
       final wordType = isGuildSearch ? 'partial' : 'match';
       final limit = '100';
 
-      final url = Uri.https(
-        'api.neople.co.kr',
-        finalEndpoint,
-        {
-          'characterName': searchName,
-          'limit': limit,
-          'wordType': wordType,
-          'apikey': apiKey,
-        },
-      );
+      final url = _uri(finalEndpoint, {
+        'characterName': searchName,
+        'limit': limit,
+        'wordType': wordType,
+        'apikey': apiKey,
+      });
 
       final response = await _httpClient.get(url);
 
@@ -59,14 +80,10 @@ class NeopleApiClient {
   /// 타임라인 조회
   Future<List<Map<String, dynamic>>> getTimeline(String characterId) async {
     try {
-      final url = Uri.https(
-        'api.neople.co.kr',
-        '/dk/characters/$characterId/timeline',
-        {
-          'apikey': apiKey,
-          'limit': '100',
-        },
-      );
+      final url = _uri('/dk/characters/$characterId/timeline', {
+        'apikey': apiKey,
+        'limit': '100',
+      });
 
       print('[타임라인 API] URL: $url');
       print('[타임라인 API] characterId: $characterId');
@@ -98,8 +115,7 @@ class NeopleApiClient {
     String serverId,
   ) async {
     try {
-      final url = Uri.https(
-        'api.neople.co.kr',
+      final url = _uri(
         '/df/servers/$serverId/characters/$characterId/timeline',
         {'apikey': apiKey, 'limit': '1'},
       );
@@ -131,20 +147,11 @@ class NeopleApiClient {
     String? nextToken;
 
     try {
-      // 주간 범위 계산 알고리즘
-      // 조회 날짜 기준: 전 목요일(startDate) ~ 현재 날짜(endDate)
-      // 이렇게 하면 항상 존재하는 데이터만 조회 가능 (미래 데이터 조회 안 함)
-      final now = DateTime.now();
-
-      // 1단계: 지난 목요일 계산
-      // weekday: 1=월, 2=화, 3=수, 4=목, 5=금, 6=토, 7=일
-      // 금요일(5) 이상: weekday - 4일 전이 목요일
-      // 목요일(4) 이하: weekday + 3일 전이 목요일
-      final daysToLastThursday = now.weekday > 4 ? now.weekday - 4 : now.weekday + 3;
-      final startDate = now.subtract(Duration(days: daysToLastThursday)); // 전 목요일
-
-      // 2단계: endDate는 현재 날짜 (항상 존재하는 데이터)
-      final endDate = now; // 현재 날짜
+      // 주간 초기화는 목요일 06:00 KST. 그 전은 지난주다.
+      // API startDate는 그 목요일 06:00, endDate는 현재 시각이다.
+      final now = kstNow();
+      final startDate = weeklyResetStart();
+      final endDate = now;
 
       // 3단계: API 형식으로 변환 (yyyyMMddTHHmm)
       // API 문서 예시: 20180901T0000, 20180930T2359
@@ -154,15 +161,9 @@ class NeopleApiClient {
         final month = date.month.toString().padLeft(2, '0');
         final day = date.day.toString().padLeft(2, '0');
 
-        if (isEnd) {
-          // endDate: 현재 시간의 정각 분 (00분) - 미래 데이터 제외
-          final hour = date.hour.toString().padLeft(2, '0');
-          final minute = '00';
-          return '${year}${month}${day}T${hour}${minute}';
-        } else {
-          // startDate: 00:00
-          return '${year}${month}${day}T0000';
-        }
+        final hour = date.hour.toString().padLeft(2, '0');
+        final minute = isEnd ? '00' : date.minute.toString().padLeft(2, '0');
+        return '${year}${month}${day}T$hour$minute';
       }
 
       final startDateStr = _formatDateForAPI(startDate, isEnd: false);
@@ -187,8 +188,7 @@ class NeopleApiClient {
           params['next'] = nextToken;
         }
 
-        final url = Uri.https(
-          'api.neople.co.kr',
+        final url = _uri(
           '/df/servers/$serverId/characters/$characterId/timeline',
           params,
         );

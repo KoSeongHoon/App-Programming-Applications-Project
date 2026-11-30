@@ -96,13 +96,24 @@ class PlannerScreen extends ConsumerWidget {
                                     style: Theme.of(context).textTheme.titleMedium,
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.refresh),
+                                    icon: _SpinningRefreshIcon(
+                                      spinning: plannerState
+                                          .isRefreshing(character.characterId),
+                                    ),
                                     onPressed: () {
+                                      if (plannerState.isRefreshing(
+                                          character.characterId)) {
+                                        return;
+                                      }
                                       ref
-                                          .read(plannerViewModelProvider.notifier)
+                                          .read(plannerViewModelProvider
+                                              .notifier)
                                           .refreshContentTimeline(character);
                                     },
-                                    tooltip: '클리어 기록 새로고침',
+                                    tooltip: plannerState
+                                            .isRefreshing(character.characterId)
+                                        ? '새로고침 중'
+                                        : '클리어 기록 새로고침',
                                   ),
                                 ],
                               ),
@@ -218,10 +229,7 @@ class PlannerScreen extends ConsumerWidget {
 
   /// 조회 시작 날짜를 포맷팅하는 메서드
   String _getStartDateString() {
-    final now = DateTime.now();
-    final daysToLastThursday = now.weekday > 4 ? now.weekday - 4 : now.weekday + 3;
-    final startDate = now.subtract(Duration(days: daysToLastThursday));
-
+    final startDate = weeklyResetStart();
     return '${startDate.month}/${startDate.day} (${_getDayName(startDate)})';
   }
 
@@ -229,5 +237,56 @@ class PlannerScreen extends ConsumerWidget {
   String _getDayName(DateTime date) {
     const days = ['월', '화', '수', '목', '금', '토', '일'];
     return days[date.weekday - 1];
+  }
+}
+
+class _SpinningRefreshIcon extends StatefulWidget {
+  final bool spinning;
+
+  const _SpinningRefreshIcon({required this.spinning});
+
+  @override
+  State<_SpinningRefreshIcon> createState() => _SpinningRefreshIconState();
+}
+
+class _SpinningRefreshIconState extends State<_SpinningRefreshIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    if (widget.spinning) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _SpinningRefreshIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.spinning && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.spinning && _controller.isAnimating) {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _controller,
+      child: const Icon(Icons.refresh),
+    );
   }
 }

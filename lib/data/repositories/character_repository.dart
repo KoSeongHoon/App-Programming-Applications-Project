@@ -75,7 +75,7 @@ class CharacterRepositoryImpl implements CharacterRepository {
         // API 응답을 Character 엔티티로 변환
         final characterId = apiResult['characterId'] as String? ?? '';
         final imageUrl =
-            'https://img-api.neople.co.kr/df/servers/$imageServerId/characters/$characterId?zoom=1';
+            NeopleApiClient.characterImageUrl(imageServerId, characterId);
 
         // 클래스명 추출 (여러 필드명 시도)
         final className = apiResult['characterClass'] ??
@@ -222,7 +222,7 @@ class CharacterRepositoryImpl implements CharacterRepository {
             final characterId = map['characterId'] as String;
             final serverId = map['serverId'] as String? ?? 'all';
             final imageUrl =
-                'https://img-api.neople.co.kr/df/servers/$serverId/characters/$characterId?zoom=1';
+                NeopleApiClient.characterImageUrl(serverId, characterId);
 
             return Character(
               id: map['id'] as int,
@@ -289,9 +289,9 @@ class CharacterRepositoryImpl implements CharacterRepository {
       final timeline = await _apiClient
           .getCharacterTimeline(character.characterId, character.serverId)
           .timeout(
-            const Duration(seconds: 5),
+            const Duration(minutes: 1),
             onTimeout: () {
-              print('[parseContentTimeline] ⏱️ API 호출 timeout!');
+              print('[parseContentTimeline] ⏱️ API 호출 timeout! (1분)');
               return [];
             },
           );
@@ -371,7 +371,9 @@ class CharacterRepositoryImpl implements CharacterRepository {
 
           // hard 필드로 난이도 판정 (API 컬럼 정보)
           final isHardMode = data['hard'] as bool? ?? false;
+          final isGuide = data['guide'] as bool? ?? false;
           final mode = isHardMode ? 'hard' : 'normal';
+          if (isGuide) continue;
 
           // 날짜 파싱
           if (dateStr.isEmpty) {
@@ -432,6 +434,12 @@ class CharacterRepositoryImpl implements CharacterRepository {
               hardClearedDate: isHard && isClear ? clearDate : existing.hardClearedDate,
             );
             continue;
+          }
+
+          if (isClear && contentName.isNotEmpty) {
+            print(
+              '[컨텐츠 미매칭] code=$code name=$contentName dungeon=$dungeonName raid=$raidName',
+            );
           }
         } catch (e) {
           // 개별 레코드 파싱 오류는 무시하고 계속

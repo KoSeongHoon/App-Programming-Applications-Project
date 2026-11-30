@@ -1,5 +1,4 @@
 import 'package:sqflite/sqflite.dart';
-import 'dart:io';
 
 class DatabaseService {
   static const String dbName = 'planner.db';
@@ -18,7 +17,10 @@ class DatabaseService {
 
   Future<void> initialize() async {
     final dbPath = await getDatabasesPath();
-    final fullPath = '$dbPath${Platform.pathSeparator}$dbName';
+    final separator = dbPath.contains('\\') ? '\\' : '/';
+    final fullPath = dbPath.endsWith(separator)
+        ? '$dbPath$dbName'
+        : '$dbPath$separator$dbName';
 
     _database = await openDatabase(
       fullPath,

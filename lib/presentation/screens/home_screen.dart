@@ -173,7 +173,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Column(
                     children: [
                       Text(
                         '검색 결과: ${searchState.searchResults.length}개',
@@ -191,7 +195,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ],
                               ))
                           .toList(),
-                    ],
+                      ],
+                    ),
+                    ),
                   ),
                 ),
               )
@@ -221,6 +227,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Widget _buildCharacterPortrait(String imageUrl, double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F4F4),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Transform.scale(
+        scale: 1.35,
+        child: Image.network(
+        imageUrl,
+        width: width,
+        height: height,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
+        errorBuilder: (context, error, stackTrace) {
+          return Icon(
+            Icons.image_not_supported,
+            color: AppTheme.lightTextColor,
+            size: width * 0.28,
+          );
+        },
+        ),
+      ),
+    );
+  }
+
   Widget _buildSearchResult(Character character) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,95 +270,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             border: Border.all(color: AppTheme.borderColor),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // 캐릭터 이미지
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  character.imageUrl,
-                  width: 150,
-                  height: 180,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: 150,
-                      height: 180,
-                      decoration: BoxDecoration(
-                        color: AppTheme.borderColor,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.image_not_supported),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final imageWidth =
+                  (constraints.maxWidth * 0.46).clamp(156.0, 240.0);
+              final imageHeight = imageWidth * 1.22;
 
-              // 서버명 (강조)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentColor,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  '🌐 ${character.server}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 캐릭터 정보
-              Column(
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    character.name,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
-                    ),
-                    textAlign: TextAlign.center,
+                  _buildCharacterPortrait(
+                    character.imageUrl,
+                    imageWidth,
+                    imageHeight,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    character.class_,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppTheme.lightTextColor,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentColor,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'Lv. ${character.level}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                  const SizedBox(width: 20),
+                  Expanded(
+                    child: SizedBox(
+                      height: imageHeight,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Text(
+                            character.server,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.lightTextColor,
+                            ),
+                          ),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: character.name,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.textColor,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const TextSpan(text: '  '),
+                                TextSpan(
+                                  text: character.class_,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppTheme.lightTextColor,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            'Lv. ${character.level}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textColor,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
-              ),
-            ],
+              );
+            },
           ),
         ),
         const SizedBox(height: 24),

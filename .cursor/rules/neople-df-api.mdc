@@ -1,0 +1,24 @@
+---
+description: Base Dungeon Fighter API advice on the official Neople docs
+alwaysApply: true
+---
+
+# Neople 던전앤파이터 API
+
+던전앤파이터 기능, 조회 범위, 컨텐츠 매칭, 개선 조언을 말할 때는 공식 문서를 기준으로 한다.
+
+- API 목록: https://developers.neople.co.kr/contents/apiDocs/df
+- 서버 ID, 타임라인 코드, 컬럼: https://developers.neople.co.kr/contents/guide/pages/all
+
+베이스 URL은 `https://api.neople.co.kr` 이고 호출은 GET만 가능하다. 키는 `apikey` 쿼리 또는 헤더로 보낸다. 앱 기준 한도는 초당 1,000건이다.
+
+이 앱의 주간 현황은 `GET /df/servers/{serverId}/characters/{characterId}/timeline` 이다.
+
+- `startDate`와 `endDate`를 함께 보낸다. 기간은 최대 90일이다.
+- `limit` 최대값은 100이다. `next`로 이어서 받을 때 최초 조회의 limit, code, 기간이 유지된다.
+- 컨텐츠 코드: 201 레이드, 209 레기온 클리어, 210 레이드(선발대). 코드는 쉼표로 여러 개 보낼 수 있다.
+- 판정 컬럼은 `data.dungeonName`, `data.raidName`, `data.hard` 이다.
+
+캐릭터 검색 `wordType`은 `match` 또는 `full`이다. 캐릭터 이미지는 `https://img-api.neople.co.kr/df/servers/{serverId}/characters/{characterId}?zoom=1` 이고 zoom은 1부터 3까지다.
+
+문서에 없는 엔드포인트, 파라미터, 코드로 기능을 제안하지 않는다.
