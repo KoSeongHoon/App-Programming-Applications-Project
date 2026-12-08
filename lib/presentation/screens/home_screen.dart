@@ -300,32 +300,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               color: AppTheme.lightTextColor,
                             ),
                           ),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: character.name,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.textColor,
-                                    height: 1.2,
-                                  ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                character.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.textColor,
+                                  height: 1.2,
                                 ),
-                                const TextSpan(text: '  '),
-                                TextSpan(
-                                  text: character.class_,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppTheme.lightTextColor,
-                                    height: 1.2,
-                                  ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                character.class_,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppTheme.lightTextColor,
+                                  height: 1.2,
                                 ),
-                              ],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                           Text(
                             'Lv. ${character.level}',
